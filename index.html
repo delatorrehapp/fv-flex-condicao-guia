@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Força de Vendas — Desconto no Flex por Condição de Pagamento · Guia de validação</title>
+<style>
+  :root {
+    --ground: #f5f7f6;
+    --surface: #ffffff;
+    --surface-2: #eaf0ee;
+    --ink: #131a18;
+    --ink-soft: #414b48;
+    --ink-faint: #78827e;
+    --border: #dde6e2;
+    --border-strong: #c3d0cb;
+    --accent: #0f7a63;      /* teal financeiro */
+    --accent-soft: #d9efe8;
+    --cond: #1f6f8b;        /* condicao / info */
+    --cond-soft: #dcecf1;
+    --debita: #b4791a;      /* vendedor banca */
+    --debita-soft: #f6ecd6;
+    --bloqueia: #b23b3b;    /* bloqueio */
+    --bloqueia-soft: #f6dede;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --maxw: 78ch;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0f1513; --surface: #17201d; --surface-2: #202b28;
+      --ink: #e9f0ed; --ink-soft: #bcc7c3; --ink-faint: #86918d;
+      --border: #253230; --border-strong: #35443f;
+      --accent: #4cc2a3; --accent-soft: #10312a;
+      --cond: #6fb4cd; --cond-soft: #12303a;
+      --debita: #e0ab52; --debita-soft: #352810;
+      --bloqueia: #e57676; --bloqueia-soft: #3a1717;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0f1513; --surface: #17201d; --surface-2: #202b28;
+    --ink: #e9f0ed; --ink-soft: #bcc7c3; --ink-faint: #86918d;
+    --border: #253230; --border-strong: #35443f;
+    --accent: #4cc2a3; --accent-soft: #10312a;
+    --cond: #6fb4cd; --cond-soft: #12303a;
+    --debita: #e0ab52; --debita-soft: #352810;
+    --bloqueia: #e57676; --bloqueia-soft: #3a1717;
+  }
+  :root[data-theme="light"] {
+    --ground: #f5f7f6; --surface: #ffffff; --surface-2: #eaf0ee;
+    --ink: #131a18; --ink-soft: #414b48; --ink-faint: #78827e;
+    --border: #dde6e2; --border-strong: #c3d0cb;
+    --accent: #0f7a63; --accent-soft: #d9efe8;
+    --cond: #1f6f8b; --cond-soft: #dcecf1;
+    --debita: #b4791a; --debita-soft: #f6ecd6;
+    --bloqueia: #b23b3b; --bloqueia-soft: #f6dede;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font-family: var(--sans); line-height: 1.6;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  .wrap { max-width: 62rem; margin: 0 auto; padding: 0 1.5rem 6rem; }
+
+  header.masthead { max-width: 62rem; margin: 0 auto; padding: 4rem 1.5rem 2.5rem; }
+  .eyebrow {
+    font-family: var(--mono); font-size: .72rem; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 1rem;
+    display: flex; align-items: center; gap: .6rem;
+  }
+  .eyebrow::before { content:""; width: 1.6rem; height: 2px; background: var(--accent); }
+  h1 {
+    font-size: clamp(2rem, 5.2vw, 3rem); line-height: 1.06; margin: 0 0 1rem;
+    font-weight: 800; letter-spacing: -.02em; text-wrap: balance; max-width: 22ch;
+  }
+  h1 .flex-word { color: var(--accent); }
+  h1 .cond-word { color: var(--cond); }
+  .lede { font-size: 1.12rem; color: var(--ink-soft); max-width: var(--maxw); margin: 0 0 1.6rem; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .pill {
+    display: inline-flex; align-items: center; gap: .4rem;
+    font-family: var(--mono); font-size: .74rem; padding: .3rem .65rem;
+    border-radius: 999px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--ink-soft);
+  }
+  .pill.off { color: var(--ink-faint); }
+  .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--ink-faint); }
+  .dot.on { background: var(--accent); }
+
+  nav.toc {
+    display: flex; flex-wrap: wrap; gap: .5rem; margin: 2rem auto 0;
+    max-width: 62rem; padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+  }
+  nav.toc a {
+    font-family: var(--mono); font-size: .78rem; text-decoration: none;
+    color: var(--ink-soft); padding: .35rem .7rem; border-radius: 6px; border: 1px solid transparent;
+  }
+  nav.toc a:hover { color: var(--accent); border-color: var(--border-strong); background: var(--surface); }
+
+  section { margin-top: 3.5rem; scroll-margin-top: 1.5rem; }
+  .sec-head { display: flex; align-items: baseline; gap: .8rem; margin-bottom: .4rem; }
+  .sec-num { font-family: var(--mono); font-size: .82rem; color: var(--accent); font-weight: 600; letter-spacing: .05em; }
+  h2 { font-size: 1.7rem; letter-spacing: -.015em; margin: 0; font-weight: 750; text-wrap: balance; }
+  .sec-sub { color: var(--ink-soft); max-width: var(--maxw); margin: .5rem 0 1.6rem; }
+  h3 { font-size: 1.12rem; margin: 2rem 0 .7rem; letter-spacing: -.01em; }
+
+  p { max-width: var(--maxw); }
+  code {
+    font-family: var(--mono); font-size: .86em; background: var(--surface-2);
+    padding: .1em .4em; border-radius: 4px; border: 1px solid var(--border); color: var(--ink); white-space: nowrap;
+  }
+  .tag {
+    font-family: var(--mono); font-size: .68rem; text-transform: uppercase;
+    letter-spacing: .06em; padding: .16rem .5rem; border-radius: 5px; white-space: nowrap; font-weight: 600;
+  }
+  .tag.erp { background: var(--accent-soft); color: var(--accent); }
+  .tag.app { background: var(--cond-soft); color: var(--cond); }
+  .tag.back { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.3rem 1.4rem; margin: 1.2rem 0; }
+  .note { border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; padding: 1rem 1.2rem; margin: 1.4rem 0; }
+  .note.warn { border-left-color: var(--debita); }
+  .note strong { color: var(--ink); }
+  .note p { margin: .3rem 0 0; color: var(--ink-soft); }
+  .note .label { font-family: var(--mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+  .note.warn .label { color: var(--debita); }
+
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 1.2rem 0; }
+  ol.steps > li {
+    counter-increment: s; position: relative; padding: .1rem 0 1.1rem 3rem;
+    border-left: 1px solid var(--border); margin-left: 1rem;
+  }
+  ol.steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: -1rem; top: -.1rem;
+    width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    color: var(--accent); font-family: var(--mono); font-size: .85rem; font-weight: 600;
+    display: grid; place-items: center;
+  }
+  ol.steps > li strong { display: block; margin-bottom: .15rem; }
+  ol.steps > li span { color: var(--ink-soft); }
+
+  .expect { display: flex; gap: .6rem; align-items: flex-start; margin-top: .5rem; background: var(--accent-soft); border-radius: 8px; padding: .6rem .8rem; font-size: .93rem; }
+  .expect b { color: var(--accent); font-family: var(--mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; padding-top: .1rem; }
+  .expect span { color: var(--ink-soft); }
+
+  .table-scroll { overflow-x: auto; margin: 1.2rem 0; border: 1px solid var(--border); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; min-width: 34rem; }
+  th, td { text-align: left; padding: .7rem .9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  thead th { background: var(--surface-2); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); font-weight: 650; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .who { font-family: var(--mono); font-size: .78rem; font-weight: 600; padding: .12rem .45rem; border-radius: 5px; }
+  .who.deb { background: var(--debita-soft); color: var(--debita); }
+  .who.blo { background: var(--bloqueia-soft); color: var(--bloqueia); }
+  .who.zero { background: var(--surface-2); color: var(--ink-soft); border: 1px solid var(--border); }
+
+  ul.clean { padding-left: 1.1rem; max-width: var(--maxw); }
+  ul.clean li { margin: .35rem 0; }
+  ul.clean li::marker { color: var(--accent); }
+
+  hr.rule { border: none; border-top: 1px solid var(--border); margin: 0; }
+  footer { max-width: 62rem; margin: 4rem auto 0; padding: 2rem 1.5rem; border-top: 1px solid var(--border); color: var(--ink-faint); font-size: .85rem; }
+  a.inline { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--border-strong); }
+  a.inline:hover { border-bottom-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <p class="eyebrow">Força de Vendas · Guia de validação para o dev</p>
+  <h1>Desconto no <span class="flex-word">Flex</span> por <span class="cond-word">condição de pagamento</span></h1>
+  <p class="lede">Quando o representante escolhe uma condição de prazo longo (com taxa financeira), ao sincronizar o pedido o sistema debita automaticamente o custo financeiro no Flex dele — o lançamento que o gerente fazia à mão. Atrás de flag, default desligado (zero regressão).</p>
+  <div class="meta-row">
+    <span class="pill"><span class="dot on"></span> Backend + ERP na <code>develop</code></span>
+    <span class="pill"><span class="dot"></span> App na branch <code>feature/fv-flex-condicao-pagamento</code></span>
+    <span class="pill off">Migration 1.6.355</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#resumo">Resumo</a>
+  <a href="#prereq">Pré-requisitos</a>
+  <a href="#regra">Como a regra funciona</a>
+  <a href="#matriz">Matriz</a>
+  <a href="#onde">Onde configurar</a>
+  <a href="#app">No app</a>
+  <a href="#test">Roteiro de teste</a>
+  <a href="#pend">Pendências</a>
+</nav>
+
+<div class="wrap">
+
+  <section id="resumo">
+    <div class="sec-head"><span class="sec-num">§</span><h2>O que muda</h2></div>
+    <p class="sec-sub">A empresa trabalha um prazo médio (~42 dias). Condições mais longas têm um custo financeiro percentual — ex.: a condição “240” = 2,4% (sem vírgula no sistema antigo). Esse custo é do vendedor.</p>
+    <div class="card">
+      <p style="margin-top:0"><span class="tag back">Backend</span> &nbsp;<strong>Débito automático no Flex.</strong> Ao sincronizar um pedido cuja condição tem <strong>taxa financeira &gt; 0</strong>, o backend debita <code>taxa% × valor</code> no Flex do vendedor (lançamento <strong>TAXA FINANCEIRA</strong>). Ex.: pedido de R$3.000 na condição 2,4% → <strong>R$72</strong> debitados.</p>
+      <hr class="rule" style="margin:1rem 0">
+      <p style="margin-bottom:0"><span class="tag app">App</span> &nbsp;<strong>Aviso do custo.</strong> Ao escolher a condição, o app mostra “Custo financeiro 2,4% = R$72 — será debitado do seu Flex”, e avisa quando o pedido está abaixo do mínimo.</p>
+    </div>
+    <p>O campo da taxa <strong>já existia</strong> no cadastro da condição de pagamento (estava dormente). Agora ele é consumido. O lançamento manual no Flex continua disponível para ajustes.</p>
+  </section>
+
+  <section id="prereq">
+    <div class="sec-head"><span class="sec-num">§</span><h2>Pré-requisitos</h2></div>
+    <ul class="clean">
+      <li><strong>Deploy:</strong> front <em>antes</em> do back. A migration <code>1.6.355</code> roda sozinha no boot (aditiva/idempotente).</li>
+      <li><strong>App:</strong> na branch <code>feature/fv-flex-condicao-pagamento</code> — precisa de build/EAS (ou dev-client apontando para o backend deployado).</li>
+      <li><strong>Flag</strong> (Configurações Gerais → <em>Recursos em teste</em>, só admin): ligar <code>forcaVendasCondicaoFlex</code>.</li>
+      <li><strong>Toggle por empresa:</strong> Configurações do Força de Vendas → “Debitar taxa financeira da condição no Flex”.</li>
+      <li><strong>Taxa cadastrada:</strong> a condição de prazo longo precisa ter a <strong>Taxa Financeira (%)</strong> preenchida no cadastro da condição de pagamento.</li>
+      <li><strong>Flex do vendedor:</strong> para o débito reduzir o saldo, o vendedor precisa de uma alocação Flex ativa (senão o débito é registrado, mas não mexe no saldo).</li>
+      <li>Depois de mexer nas configs/regras, faça o <strong>sync</strong> no app.</li>
+    </ul>
+  </section>
+
+  <section id="regra">
+    <div class="sec-head"><span class="sec-num">§</span><h2>Como a regra funciona</h2></div>
+    <p class="sec-sub">A <strong>taxa %</strong> vem da condição. A <strong>regra</strong> (por condição) adiciona o pedido mínimo e o que fazer abaixo dele — o motor decide.</p>
+    <ul class="clean">
+      <li><strong>Gatilho:</strong> condição com <code>taxa financeira &gt; 0</code> = “fugiu do prazo médio”. Taxa 0 → nenhum custo.</li>
+      <li><strong>Acima (ou igual) ao mínimo:</strong> debita <code>taxa% × valor</code> no Flex.</li>
+      <li><strong>Abaixo do mínimo</strong> → o comportamento é escolhido na regra:
+        <ul>
+          <li><strong>Bloquear</strong> — recusa o pedido nessa condição (é a “liberdade condicionada ao pedido mínimo”).</li>
+          <li><strong>Debitar mesmo assim</strong> — cobra a taxa normalmente.</li>
+          <li><strong>Não debitar</strong> — libera sem cobrar.</li>
+        </ul>
+      </li>
+      <li><strong>Regra “Padrão”</strong> (sem condição específica) vale para qualquer condição com taxa &gt; 0 sem regra própria. Sem nenhuma regra, a taxa é debitada sem mínimo.</li>
+      <li><strong>Idempotente:</strong> re-sincronizar o mesmo pedido não debita duas vezes.</li>
+    </ul>
+  </section>
+
+  <section id="matriz">
+    <h3 style="margin-top:1.4rem">Exemplo — condição 2,4%, pedido mínimo R$3.000</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Situação</th><th>Valor do pedido</th><th>Comportamento da regra</th><th>Débito no Flex</th></tr></thead>
+        <tbody>
+          <tr><td>Acima do mínimo</td><td class="num">R$ 3.000</td><td>—</td><td class="num"><span class="who deb">R$ 72</span></td></tr>
+          <tr><td>Acima do mínimo</td><td class="num">R$ 5.000</td><td>—</td><td class="num"><span class="who deb">R$ 120</span></td></tr>
+          <tr><td>Abaixo do mínimo</td><td class="num">R$ 1.500</td><td>Bloquear</td><td class="num"><span class="who blo">recusa o pedido</span></td></tr>
+          <tr><td>Abaixo do mínimo</td><td class="num">R$ 1.500</td><td>Debitar mesmo</td><td class="num"><span class="who deb">R$ 36</span></td></tr>
+          <tr><td>Abaixo do mínimo</td><td class="num">R$ 1.500</td><td>Não debitar</td><td class="num"><span class="who zero">R$ 0</span></td></tr>
+          <tr><td>Condição sem taxa</td><td class="num">qualquer</td><td>—</td><td class="num"><span class="who zero">R$ 0</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="color:var(--ink-soft); font-size:.92rem">O débito aparece no <strong>Extrato Flex</strong> do vendedor como lançamento <code>TAXA FINANCEIRA</code> e reduz o saldo. Permite saldo negativo (é custo do vendedor; não trava a venda).</p>
+  </section>
+
+  <section id="onde">
+    <div class="sec-head"><span class="sec-num">§</span><h2>Onde configurar</h2></div>
+    <ul class="clean">
+      <li><span class="tag erp">ERP</span> <strong>Taxa financeira (%)</strong>: no cadastro da <em>Condição de Pagamento</em> (Financeiro → Condição de Pagamento) — o campo já existia.</li>
+      <li><span class="tag erp">ERP</span> <strong>Regras</strong>: Configurações → <strong>Desconto no Flex por Condição de Pagamento</strong> <span style="color:var(--ink-faint)">(<code>/apes-local/configuracoes/condicao-flex-regras</code>)</span> — por condição: pedido mínimo + comportamento abaixo do mínimo. A taxa da condição aparece só-leitura para conferência.</li>
+      <li><span class="tag erp">ERP</span> <strong>Ligar</strong>: Configurações do Força de Vendas → toggle “Debitar taxa financeira da condição no Flex” (aparece com a flag ligada), com link direto para a tela de regras.</li>
+      <li><span class="tag erp">ERP</span> <strong>Extrato Flex do vendedor</strong>: Comercial → Extrato Flex (onde antes o débito era lançado à mão).</li>
+    </ul>
+  </section>
+
+  <section id="app">
+    <div class="sec-head"><span class="sec-num">§</span><h2>No app do vendedor</h2></div>
+    <p>Ao escolher uma condição de prazo longo no pedido, aparece o aviso do custo (verde) ou, se o pedido estiver abaixo do mínimo com a regra “Bloquear”, um aviso vermelho. O <strong>débito em si é feito no backend</strong> no sync (é o número oficial); o app só mostra a prévia. Se o backend recusar (abaixo do mínimo), o pedido volta com a mensagem e o vendedor corrige.</p>
+  </section>
+
+  <section id="test">
+    <div class="sec-head"><span class="sec-num">§</span><h2>Roteiro — testar</h2></div>
+    <ol class="steps">
+      <li><strong>Preparar</strong><span> Cadastrar a condição “240” com <strong>Taxa Financeira 2,4%</strong>. Ligar a flag <code>forcaVendasCondicaoFlex</code> + o toggle no Força de Vendas. Criar a regra (condição 240, mínimo <strong>3.000</strong>, abaixo = Bloquear).</span></li>
+      <li><strong>Sincronizar o app</strong><span> Para puxar a taxa/mínimo da condição.</span></li>
+      <li><strong>Pedido acima do mínimo</strong><span> Pedido de R$3.000 na condição 240 → o app mostra “custo 2,4% = R$72”. Sincronizar.</span>
+        <div class="expect"><b>esperado</b><span>Extrato Flex do vendedor tem um <strong>DÉBITO “TAXA FINANCEIRA” de R$72</strong>; o saldo caiu 72.</span></div>
+      </li>
+      <li><strong>Re-sincronizar</strong><span> Forçar o reenvio do mesmo pedido.</span>
+        <div class="expect"><b>esperado</b><span>não debita de novo (idempotente).</span></div>
+      </li>
+      <li><strong>Pedido abaixo do mínimo</strong><span> Pedido de R$1.500 na condição 240 (regra = Bloquear).</span>
+        <div class="expect"><b>esperado</b><span>o app avisa (vermelho); o backend recusa o pedido nessa condição.</span></div>
+      </li>
+      <li><strong>Comportamentos alternativos</strong><span> Trocar a regra para <strong>Debitar mesmo</strong> (R$1.500 → debita R$36) e <strong>Não debitar</strong> (R$1.500 → sem débito).</span></li>
+      <li><strong>Regressão</strong><span> Desligar a flag (ou o toggle).</span>
+        <div class="expect"><b>esperado</b><span>nenhum débito automático; comportamento idêntico a hoje.</span></div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="pend">
+    <div class="sec-head"><span class="sec-num">§</span><h2>Pendências / próximos passos</h2></div>
+    <ul class="clean">
+      <li><strong>Tarifa financeira real no financeiro</strong> (Contas a Receber/Pagar nas contas A/B/C) — <strong>fase 2</strong>. Esta entrega faz só o débito no Flex.</li>
+      <li><strong>Bloqueio “duro” no app</strong> abaixo do mínimo — hoje o app avisa e o backend recusa; um bloqueio proativo no save é um refinamento.</li>
+      <li><strong>Base do %</strong> hoje é o valor líquido do pedido; deixar configurável (bruto/líquido) fica para depois.</li>
+    </ul>
+    <div class="note">
+      <span class="label">Cobertura de teste</span>
+      <p>A lógica pura tem testes (motor da regra + resolução por condição, 12 xUnit; helper do app, 8 Jest). O encanamento (hook no sync, gravação no Flex, telas) é o que a sua validação ao vivo cobre.</p>
+    </div>
+    <div class="note warn">
+      <span class="label">Rollout</span>
+      <p>Ligue num tenant piloto, valide o débito ponta a ponta (com um vendedor que tenha alocação Flex), e só então estenda.</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Guia interno de validação · Força de Vendas · desconto no Flex por condição de pagamento (1.6.355). A flag nasce desligada — nenhum tenant é afetado até você ligar.
+</footer>
+</body>
+</html>
